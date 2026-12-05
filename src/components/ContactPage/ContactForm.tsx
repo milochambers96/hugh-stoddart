@@ -5,6 +5,8 @@ import ReCAPTCHA from "react-google-recaptcha";
 // TODO: swap for enquiries@hughstoddart.co.uk once the forwarder is set up on 123-reg
 const BACKUP_USER = "enquiries";
 const BACKUP_DOMAIN = "hughstoddart.co.uk";
+// Set to true once enquiries@hughstoddart.co.uk is forwarding to Hugh
+const SHOW_BACKUP = false;
 
 const ContactForm = () => {
   const form = useRef<HTMLFormElement>(null);
@@ -57,7 +59,9 @@ const ContactForm = () => {
       form.current.reset();
     } catch (err: unknown) {
       setError(
-        "Sorry, your message couldn't be sent. You can try the form again, or email Hugh directly."
+        SHOW_BACKUP
+          ? "Sorry, your message couldn't be sent. You can try the form again, or email Hugh directly."
+          : "Sorry, your message couldn't be sent. Please try again in a little while."
       );
       console.log(err);
     } finally {
@@ -188,24 +192,25 @@ const ContactForm = () => {
           {error && (
             <div className="mt-4 p-4 bg-red-500/20 text-red-200 rounded space-y-3">
               <p>{error}</p>
-              {backupEmail ? (
-                <p>
-                  You can email Hugh directly at{" "}
-                  <a href={`mailto:${backupEmail}`} className="underline">
-                    {backupEmail}
-                  </a>
-                </p>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBackupEmail(`${BACKUP_USER}@${BACKUP_DOMAIN}`)
-                  }
-                  className="underline"
-                >
-                  Show email address
-                </button>
-              )}
+              {SHOW_BACKUP &&
+                (backupEmail ? (
+                  <p>
+                    You can email Hugh directly at{" "}
+                    <a href={`mailto:${backupEmail}`} className="underline">
+                      {backupEmail}
+                    </a>
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBackupEmail(`${BACKUP_USER}@${BACKUP_DOMAIN}`)
+                    }
+                    className="underline"
+                  >
+                    Show email address
+                  </button>
+                ))}
             </div>
           )}
         </form>

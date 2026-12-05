@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import emailjs from "@emailjs/browser";
+import ReCAPTCHA from "react-google-recaptcha";
 
 // TODO: swap for enquiries@hughstoddart.co.uk once the forwarder is set up on 123-reg
 const BACKUP_USER = "enquiries";
@@ -11,6 +12,16 @@ const ContactForm = () => {
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState("");
   const [backupEmail, setBackupEmail] = useState("");
+  const captchaRef = useRef<ReCAPTCHA>(null);
+  const [captchaError, setCaptchaError] = useState("");
+
+  const [compact, setCompact] = useState(window.innerWidth < 380);
+
+  useEffect(() => {
+    const onResize = () => setCompact(window.innerWidth < 380);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const sendEmail = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -23,6 +34,12 @@ const ContactForm = () => {
       setIsSuccess(true);
       return;
     }
+
+    if (!captchaRef.current?.getValue()) {
+      setCaptchaError("Please tick the box to confirm you are not a robot.");
+      return;
+    }
+    setCaptchaError("");
 
     try {
       setIsSubmitting(true);
@@ -45,6 +62,7 @@ const ContactForm = () => {
       console.log(err);
     } finally {
       setIsSubmitting(false);
+      captchaRef.current?.reset();
     }
   };
 
@@ -139,6 +157,21 @@ const ContactForm = () => {
               autoComplete="off"
             />
           </div>
+
+          <div
+            className={`flex justify-center ${compact ? "translate-x-3" : ""}`}
+          >
+            <ReCAPTCHA
+              ref={captchaRef}
+              sitekey={import.meta.env.VITE_RECAPTCHA_SITE_KEY}
+              theme="dark"
+              size={compact ? "compact" : "normal"}
+              onChange={() => setCaptchaError("")}
+            />
+          </div>
+          {captchaError && (
+            <p className="text-red-200 text-center">{captchaError}</p>
+          )}
 
           <div className="flex justify-center">
             <button

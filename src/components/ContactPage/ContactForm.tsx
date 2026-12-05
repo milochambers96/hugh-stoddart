@@ -1,19 +1,52 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import emailjs from "@emailjs/browser";
+import ReCAPTCHA from "react-google-recaptcha";
+
+// TODO: swap for enquiries@hughstoddart.co.uk once the forwarder is set up on 123-reg
+const BACKUP_USER = "enquiries";
+const BACKUP_DOMAIN = "hughstoddart.co.uk";
+// Set to true once enquiries@hughstoddart.co.uk is forwarding to Hugh
+const SHOW_BACKUP = false;
 
 const ContactForm = () => {
   const form = useRef<HTMLFormElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState("");
+  const [backupEmail, setBackupEmail] = useState("");
+  const captchaRef = useRef<ReCAPTCHA>(null);
+  const [captchaError, setCaptchaError] = useState("");
+
+  const [compact, setCompact] = useState(window.innerWidth < 380);
+
+  useEffect(() => {
+    const onResize = () => setCompact(window.innerWidth < 380);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const sendEmail = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!form.current) return;
 
+    const trap = form.current.elements.namedItem(
+      "contact_by_fax"
+    ) as HTMLInputElement | null;
+    if (trap && trap.value) {
+      setIsSuccess(true);
+      return;
+    }
+
+    if (!captchaRef.current?.getValue()) {
+      setCaptchaError("Please tick the box to confirm you are not a robot.");
+      return;
+    }
+    setCaptchaError("");
+
     try {
       setIsSubmitting(true);
       setError("");
+      setBackupEmail("");
 
       await emailjs.sendForm(
         import.meta.env.VITE_EMAILJS_SERVICE_ID,
@@ -25,10 +58,15 @@ const ContactForm = () => {
       setIsSuccess(true);
       form.current.reset();
     } catch (err: unknown) {
-      setError("Failed to send message. Please try again.");
+      setError(
+        SHOW_BACKUP
+          ? "Sorry, your message couldn't be sent. You can try the form again, or email Hugh directly."
+          : "Sorry, your message couldn't be sent. Please try again in a little while."
+      );
       console.log(err);
     } finally {
       setIsSubmitting(false);
+      captchaRef.current?.reset();
     }
   };
 
@@ -103,6 +141,42 @@ const ContactForm = () => {
               className="w-full p-2 rounded bg-white/10 text-hs-body font-interactive border border-white/20 focus:border-white/50 outline-none resize-none"
             />
           </div>
+
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: "-9999px",
+              width: "1px",
+              height: "1px",
+              overflow: "hidden",
+            }}
+          >
+            <label htmlFor="contact_by_fax">Leave this field empty</label>
+            <input
+              type="text"
+              id="contact_by_fax"
+              name="contact_by_fax"
+              tabIndex={-1}
+              autoComplete="off"
+            />
+          </div>
+
+          <div
+            className={`flex justify-center ${compact ? "translate-x-3" : ""}`}
+          >
+            <ReCAPTCHA
+              ref={captchaRef}
+              sitekey={import.meta.env.VITE_RECAPTCHA_SITE_KEY}
+              theme="dark"
+              size={compact ? "compact" : "normal"}
+              onChange={() => setCaptchaError("")}
+            />
+          </div>
+          {captchaError && (
+            <p className="text-red-200 text-center">{captchaError}</p>
+          )}
+
           <div className="flex justify-center">
             <button
               type="submit"
@@ -116,8 +190,27 @@ const ContactForm = () => {
           </div>
 
           {error && (
-            <div className="mt-4 p-4 bg-red-500/20 text-red-200 rounded">
-              {error}
+            <div className="mt-4 p-4 bg-red-500/20 text-red-200 rounded space-y-3">
+              <p>{error}</p>
+              {SHOW_BACKUP &&
+                (backupEmail ? (
+                  <p>
+                    You can email Hugh directly at{" "}
+                    <a href={`mailto:${backupEmail}`} className="underline">
+                      {backupEmail}
+                    </a>
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBackupEmail(`${BACKUP_USER}@${BACKUP_DOMAIN}`)
+                    }
+                    className="underline"
+                  >
+                    Show email address
+                  </button>
+                ))}
             </div>
           )}
         </form>

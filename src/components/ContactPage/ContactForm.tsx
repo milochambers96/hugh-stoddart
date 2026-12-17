@@ -2,11 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import emailjs from "@emailjs/browser";
 import ReCAPTCHA from "react-google-recaptcha";
 
-// TODO: swap for enquiries@hughstoddart.co.uk once the forwarder is set up on 123-reg
 const BACKUP_USER = "enquiries";
 const BACKUP_DOMAIN = "hughstoddart.co.uk";
-// Set to true once enquiries@hughstoddart.co.uk is forwarding to Hugh
-const SHOW_BACKUP = false;
+const SHOW_BACKUP = true;
 
 const ContactForm = () => {
   const form = useRef<HTMLFormElement>(null);
